@@ -82,6 +82,5 @@ class AnalysisResponse(BaseModel):
                 if self.message_id != evidence.message_id:
                     raise ValueError(f"Requirement {requirement.id} contains evidence from an unknown message")
 
-                # Raise ValueError if they differ
 
         return self

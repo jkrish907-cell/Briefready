@@ -24,22 +24,18 @@ class Evidence(BaseModel):
     
         return value
 
-
+    
 
     @model_validator(mode="after")
     def validate_positions(self) -> Self:
 
         if (self.start is None) != (self.end is None):
-            raise ValueError(
-                "Start and end must be provided together"
-            )
+            raise ValueError("Start and end must be provided together")
 
         if self.start is not None and self.end is not None:
 
             if self.end <= self.start:
-                raise ValueError(
-                    "End must be greater than start"
-                )
+                raise ValueError("End must be greater than start")
 
             if (self.end - self.start) != len(self.quote):
                 raise ValueError("Quotation length does not match evidence positions")
@@ -52,4 +48,4 @@ class Evidence(BaseModel):
     
 
     
-  
+    
