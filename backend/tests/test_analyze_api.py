@@ -7,7 +7,12 @@ from app.services.mock_provider import BOOKING, CAFE, EXCLUSION
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setenv("AI_PROVIDER", "mock")
+
+    monkeypatch.setattr(
+        "app.routes.analysis.AI_PROVIDER",
+        "mock"
+    )
+
     with TestClient(app) as session:
         yield session
 
@@ -60,5 +65,15 @@ def test_invalid_request(client, payload):
 
 
 def test_unavailable_provider(client, monkeypatch):
-    monkeypatch.setenv("AI_PROVIDER", "unknown")
-    assert client.post("/api/analyze", json={"message": BOOKING}).status_code == 503
+
+    monkeypatch.setattr(
+        "app.routes.analysis.AI_PROVIDER",
+        "unknown"
+    )
+
+    response = client.post(
+        "/api/analyze",
+        json={"message": BOOKING}
+    )
+
+    assert response.status_code == 503

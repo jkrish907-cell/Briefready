@@ -4,8 +4,40 @@ from app.schemas.analysis import AnalysisResponse
 from app.schemas.requirement import Requirement
 from app.schemas.question import ClarificationQuestion
 from app.schemas.ownership import Owner
-
 from app.services.evidence_check import verify_quotes
+from app.schemas.ai_response import AIResponse, AIItem
+from app.services.ai_service import build_analysis
+
+
+BOOKING = "Build a booking form."
+
+EXCLUSION = "Build a website. Do not add a gallery."
+
+CAFE = (
+    "Build a modern café website with a menu "
+    "and a booking form ASAP. "
+    "I’ll send the photos. Please suggest a timeline."
+)
+
+def cafe_item(
+    title: str,
+    status: str,
+    quote: str | None,
+    owner: str,
+    deliverable: bool,
+    question: str | None = None
+) -> AIItem:
+
+    return AIItem(
+        title=title,
+        description=title,
+        status=status,
+        quote=quote,
+        owner=owner,
+        deliverable=deliverable,
+        question=question
+    )
+
 
 def analyze_mock(message: str) -> AnalysisResponse:
 
@@ -17,7 +49,12 @@ def analyze_mock(message: str) -> AnalysisResponse:
     warnings = [
         "Mock analysis. No AI was called. AI source labels are simulated."
     ]
-    if message == "Build a booking form.":
+    
+    normalized_message = message.lower().replace("’", "'")
+
+    normalized_cafe = CAFE.lower().replace("’", "'")
+    
+    if message == BOOKING:
         
         evidence, issues = verify_quotes(
             message=message,
@@ -73,7 +110,7 @@ def analyze_mock(message: str) -> AnalysisResponse:
 
         questions.append(question)
 
-    elif message == "Build a website. Do not add a gallery.":
+    elif message == EXCLUSION:
 
         website_evidence, website_issues = verify_quotes(
             message=message,
@@ -123,6 +160,93 @@ def analyze_mock(message: str) -> AnalysisResponse:
 
         requirements.append(gallery)        
 
+    elif normalized_message == normalized_cafe:
+
+        def original_quote(phrase: str) -> str:
+
+            start = normalized_message.index(
+                phrase.lower().replace("’", "'")
+            )
+
+            end = start + len(phrase)
+
+            return message[start:end]
+
+        items = [
+
+            cafe_item(
+                "Cafe website and menu",
+                "confirmed",
+                original_quote("café website with a menu"),
+                "freelancer",
+                True
+            ),
+
+            cafe_item(
+                "Booking form",
+                "confirmed",
+                original_quote("booking form"),
+                "freelancer",
+                True
+            ),
+
+            cafe_item(
+                "Booking behaviour",
+                "missing",
+                None,
+                "client",
+                False,
+                "Should bookings be enquiries or confirmed reservations?"
+            ),
+
+            cafe_item(
+                "Supply photographs",
+                "confirmed",
+                original_quote("I’ll send the photos"),
+                "client",
+                False
+            ),
+
+            cafe_item(
+                "Propose timeline",
+                "confirmed",
+                original_quote("Please suggest a timeline"),
+                "freelancer",
+                True
+            ),
+
+            cafe_item(
+                "Visual style",
+                "unclear",
+                original_quote("modern"),
+                "client",
+                False,
+                "Can you share a design reference?"
+            ),
+
+            cafe_item(
+                "Launch deadline",
+                "unclear",
+                original_quote("ASAP"),
+                "client",
+                False,
+                "What is your exact launch deadline?"
+            )
+        ]
+
+        result = AIResponse(items=items)
+
+        analysis = build_analysis(
+            message=message,
+            result=result
+        )
+
+        analysis.warnings.insert(
+            0,
+            "Mock analysis. No AI was called. AI source labels are simulated."
+        )
+
+        return analysis        
     else:
         warnings.append(
             "Unsupported mock input. Try: Build a booking form."
