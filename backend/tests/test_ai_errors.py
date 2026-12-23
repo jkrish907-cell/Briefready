@@ -7,6 +7,14 @@ from fastapi import HTTPException
 
 from app.services.ai_service import request_ai
 
+@pytest.fixture(autouse=True)
+def mock_api_key(monkeypatch):
+
+    monkeypatch.setattr(
+        "app.services.ai_service.ADAPTION_API_KEY",
+        "test-api-key"
+    )
+
 def make_response(status_code: int, data: dict):
 
     return httpx.Response(

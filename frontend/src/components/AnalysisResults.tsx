@@ -188,10 +188,7 @@ async function copyBrief() {
 
 </div>
 
-                <p className="mt-2 text-sm text-slate-500">
-                    Review the extracted requirements before
-                    sharing them with your client.
-                </p>
+                
 
             </div>
 
