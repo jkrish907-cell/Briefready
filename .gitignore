@@ -1,13 +1,41 @@
-.venv/
+# Environment variables
 .env
 .env.*
 !.env.example
-node_modules/
-dist/
+
+# Python environments
+.venv/
+venv/
+
+# Python cache
 __pycache__/
 *.py[cod]
 .pytest_cache/
-*.log
-.DS_Store
 
+# Frontend dependencies and builds
+node_modules/
+dist/
+
+# Editor settings
 .vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Development and practice scripts
+backend/benchmark_once.py
+backend/check_batch4.py
+backend/practice.py
+backend/test_parsing.py
+frontend/practice.js
+
+# Unused development sample
+frontend/src/data/sampleAnalysis.ts
+
+# Local project archives
+briefready.zip
