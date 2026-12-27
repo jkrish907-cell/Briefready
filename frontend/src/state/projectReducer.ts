@@ -8,6 +8,7 @@ export interface Version {
     id: string
     name: string
     createdAt: string
+    agreed: boolean
     analysis: AnalysisResponse
 }
 
@@ -31,6 +32,8 @@ export type ProjectAction =
     | { type: "question_updated"; question: ClarificationQuestion }
     | { type: "deliverable_toggled"; id: string }
     | { type: "version_saved"; name: string }
+    | { type: "version_agreed"; id: string }
+    | { type: "version_restored"; id: string }
     | { type: "project_opened"; project: Project }
 
 export const DEFAULT_NAME = "Untitled project"
@@ -144,6 +147,29 @@ export function projectReducer(
                     : [...state.completedIds, action.id]
             }
 
+        // Only one version can be the agreed one. Clicking it again clears it.
+        case "version_agreed":
+            return {
+                ...state,
+                updatedAt: now,
+                versions: state.versions.map(version => ({
+                    ...version,
+                    agreed: version.id === action.id && !version.agreed
+                }))
+            }
+
+        case "version_restored": {
+            const found = state.versions.find(item => item.id === action.id)
+            if (!found) return state
+            return {
+                ...state,
+                updatedAt: now,
+                message: found.analysis.message,
+                analysis: found.analysis,
+                completedIds: []
+            }
+        }
+
         case "version_saved":
             if (!state.analysis) return state
             return {
@@ -155,6 +181,7 @@ export function projectReducer(
                         id: crypto.randomUUID(),
                         name: action.name,
                         createdAt: now,
+                        agreed: false,
                         analysis: state.analysis
                     }
                 ]

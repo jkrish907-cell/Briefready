@@ -4,6 +4,7 @@ import Footer from "./components/Footer"
 import AnalysisResults from "./components/AnalysisResults"
 import ServerStatus from "./components/ServerStatus"
 import ProjectBar from "./components/ProjectBar"
+import VersionPanel from "./components/VersionPanel"
 import { useEffect, useReducer, useState } from "react"
 import { analyzeMessage } from "./services/api"
 import {
@@ -214,6 +215,17 @@ export default function App() {
     </p>
 )}
 
+
+{(analysis || project.versions.length > 0) && (
+    <VersionPanel
+        key={project.id}
+        analysis={analysis}
+        versions={project.versions}
+        onSave={name => dispatch({ type: "version_saved", name })}
+        onAgree={id => dispatch({ type: "version_agreed", id })}
+        onRestore={id => dispatch({ type: "version_restored", id })}
+    />
+)}
 
 {analysis && (
 
