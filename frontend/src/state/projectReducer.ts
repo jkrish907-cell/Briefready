@@ -24,6 +24,7 @@ export interface Project {
 
 export type ProjectAction =
     | { type: "message_changed"; message: string }
+    | { type: "project_renamed"; name: string }
     | { type: "analysis_received"; analysis: AnalysisResponse }
     | { type: "requirement_updated"; requirement: Requirement }
     | { type: "requirement_removed"; id: string }
@@ -32,11 +33,23 @@ export type ProjectAction =
     | { type: "version_saved"; name: string }
     | { type: "project_opened"; project: Project }
 
+export const DEFAULT_NAME = "Untitled project"
+
+// A project nobody has put anything into yet.
+export function isBlank(project: Project): boolean {
+    return (
+        project.name === DEFAULT_NAME &&
+        !project.message &&
+        !project.analysis &&
+        project.versions.length === 0
+    )
+}
+
 export function createProject(): Project {
     return {
         schemaVersion: 1,
         id: crypto.randomUUID(),
-        name: "Untitled project",
+        name: DEFAULT_NAME,
         updatedAt: new Date().toISOString(),
         message: "",
         analysis: null,
@@ -55,6 +68,9 @@ export function projectReducer(
 
         case "project_opened":
             return action.project
+
+        case "project_renamed":
+            return { ...state, name: action.name, updatedAt: now }
 
         case "message_changed":
             return { ...state, message: action.message, updatedAt: now }

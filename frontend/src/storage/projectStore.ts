@@ -1,4 +1,4 @@
-import { createProject, type Project } from "../state/projectReducer"
+import { createProject, isBlank, type Project } from "../state/projectReducer"
 
 const KEY = "briefready.projects.v1"
 
@@ -58,12 +58,33 @@ export function loadActiveProject(): Project {
 // Returns false when the browser refuses to store (full or blocked).
 export function saveProject(project: Project): boolean {
     const store = readStore()
-    const others = store.projects.filter(item => item.id !== project.id)
+    const others = store.projects.filter(
+        item => item.id !== project.id && !isBlank(item)
+    )
 
     try {
         localStorage.setItem(
             KEY,
             JSON.stringify({ activeId: project.id, projects: [...others, project] })
+        )
+        return true
+    } catch {
+        return false
+    }
+}
+
+export function listProjects(): Project[] {
+    return readStore().projects
+}
+
+export function deleteProject(id: string): boolean {
+    const store = readStore()
+    const projects = store.projects.filter(project => project.id !== id)
+
+    try {
+        localStorage.setItem(
+            KEY,
+            JSON.stringify({ activeId: projects[0]?.id ?? "", projects })
         )
         return true
     } catch {

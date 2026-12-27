@@ -3,10 +3,20 @@ import RequestInput from "./components/RequestInput"
 import Footer from "./components/Footer"
 import AnalysisResults from "./components/AnalysisResults"
 import ServerStatus from "./components/ServerStatus"
+import ProjectBar from "./components/ProjectBar"
 import { useEffect, useReducer, useState } from "react"
 import { analyzeMessage } from "./services/api"
-import { projectReducer } from "./state/projectReducer"
-import { loadActiveProject, saveProject } from "./storage/projectStore"
+import {
+    createProject,
+    projectReducer,
+    type Project
+} from "./state/projectReducer"
+import {
+    deleteProject,
+    listProjects,
+    loadActiveProject,
+    saveProject
+} from "./storage/projectStore"
 
 
 export default function App() {
@@ -25,6 +35,32 @@ export default function App() {
     useEffect(() => {
         setSaveFailed(!saveProject(project))
     }, [project])
+
+    // The open project comes from state, the others from browser storage.
+    const projects = [
+        project,
+        ...listProjects().filter(item => item.id !== project.id)
+    ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+
+    function openProject(next: Project) {
+        setError(null)
+        dispatch({ type: "project_opened", project: next })
+    }
+
+    function handleDelete() {
+        const label = project.name.trim() || "this project"
+
+        if (!window.confirm(`Delete "${label}" and its saved versions? This cannot be undone.`)) {
+            return
+        }
+
+        if (!deleteProject(project.id)) {
+            setSaveFailed(true)
+            return
+        }
+
+        openProject(listProjects()[0] ?? createProject())
+    }
 
     async function handleAnalyze() {
 
@@ -98,6 +134,20 @@ export default function App() {
                         brief before closing the page.
                     </p>
                 )}
+
+                <ProjectBar
+                    project={project}
+                    projects={projects}
+                    disabled={loading}
+                    onRename={name =>
+                        dispatch({ type: "project_renamed", name })}
+                    onOpen={id => {
+                        const next = projects.find(item => item.id === id)
+                        if (next) openProject(next)
+                    }}
+                    onNew={() => openProject(createProject())}
+                    onDelete={handleDelete}
+                />
 
                 <RequestInput
     message={message}
