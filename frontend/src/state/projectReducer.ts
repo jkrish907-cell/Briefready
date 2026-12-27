@@ -1,0 +1,147 @@
+import type {
+    AnalysisResponse,
+    ClarificationQuestion,
+    Requirement
+} from "../types"
+
+export interface Version {
+    id: string
+    name: string
+    createdAt: string
+    analysis: AnalysisResponse
+}
+
+export interface Project {
+    schemaVersion: 1
+    id: string
+    name: string
+    updatedAt: string
+    message: string
+    analysis: AnalysisResponse | null
+    completedIds: string[]
+    versions: Version[]
+}
+
+export type ProjectAction =
+    | { type: "message_changed"; message: string }
+    | { type: "analysis_received"; analysis: AnalysisResponse }
+    | { type: "requirement_updated"; requirement: Requirement }
+    | { type: "requirement_removed"; id: string }
+    | { type: "question_updated"; question: ClarificationQuestion }
+    | { type: "deliverable_toggled"; id: string }
+    | { type: "version_saved"; name: string }
+    | { type: "project_opened"; project: Project }
+
+export function createProject(): Project {
+    return {
+        schemaVersion: 1,
+        id: crypto.randomUUID(),
+        name: "Untitled project",
+        updatedAt: new Date().toISOString(),
+        message: "",
+        analysis: null,
+        completedIds: [],
+        versions: []
+    }
+}
+
+export function projectReducer(
+    state: Project,
+    action: ProjectAction
+): Project {
+    const now = new Date().toISOString()
+
+    switch (action.type) {
+
+        case "project_opened":
+            return action.project
+
+        case "message_changed":
+            return { ...state, message: action.message, updatedAt: now }
+
+        case "analysis_received":
+            return {
+                ...state,
+                analysis: action.analysis,
+                completedIds: [],
+                updatedAt: now
+            }
+
+        case "requirement_updated":
+            if (!state.analysis) return state
+            return {
+                ...state,
+                updatedAt: now,
+                analysis: {
+                    ...state.analysis,
+                    requirements: state.analysis.requirements.map(req =>
+                        req.id === action.requirement.id
+                            ? action.requirement
+                            : req
+                    )
+                }
+            }
+
+        case "requirement_removed":
+            if (!state.analysis) return state
+            return {
+                ...state,
+                updatedAt: now,
+                completedIds: state.completedIds.filter(
+                    id => id !== action.id
+                ),
+                analysis: {
+                    ...state.analysis,
+                    requirements: state.analysis.requirements.filter(
+                        req => req.id !== action.id
+                    ),
+                    questions: state.analysis.questions.map(question => ({
+                        ...question,
+                        requirement_ids: question.requirement_ids.filter(
+                            id => id !== action.id
+                        )
+                    }))
+                }
+            }
+
+        case "question_updated":
+            if (!state.analysis) return state
+            return {
+                ...state,
+                updatedAt: now,
+                analysis: {
+                    ...state.analysis,
+                    questions: state.analysis.questions.map(question =>
+                        question.id === action.question.id
+                            ? action.question
+                            : question
+                    )
+                }
+            }
+
+        case "deliverable_toggled":
+            return {
+                ...state,
+                updatedAt: now,
+                completedIds: state.completedIds.includes(action.id)
+                    ? state.completedIds.filter(id => id !== action.id)
+                    : [...state.completedIds, action.id]
+            }
+
+        case "version_saved":
+            if (!state.analysis) return state
+            return {
+                ...state,
+                updatedAt: now,
+                versions: [
+                    ...state.versions,
+                    {
+                        id: crypto.randomUUID(),
+                        name: action.name,
+                        createdAt: now,
+                        analysis: state.analysis
+                    }
+                ]
+            }
+    }
+}
