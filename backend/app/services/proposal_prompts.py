@@ -24,6 +24,9 @@ Rules:
   Give its ref.
 - If the message asks for something a requirement marks as excluded, use
   modify with that requirement's ref.
-- Use "unclear" when the message is vague or tentative.
+- A direct request such as "please add X" or "also include X" is "confirmed",
+  even if details are still open.
+- Use "unclear" only for tentative wording such as "maybe", "might" or
+  "if possible", or when it is not clear what is being asked.
 - If nothing changes, return {"changes": []}.
 """

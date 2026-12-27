@@ -133,14 +133,40 @@ function decideProposal(state: Project, id: string, accept: boolean): Project {
         source: "client_update",
         // Earlier quotations stay. The new one is added beside them.
         evidence: [...(old?.evidence ?? []), proposal.evidence],
-        owner: old?.owner ?? { role: "unassigned", assignment: "suggested" },
-        is_deliverable: confirmed && old?.owner.role !== "client",
+        owner: !old || old.status === "missing"
+            // For a missing decision, "client" meant who had to decide it,
+            // not who does the work once it is decided.
+            ? { role: "unassigned", assignment: "suggested" }
+            : old.owner,
+        is_deliverable: confirmed &&
+            (old?.status === "missing" || old?.owner.role !== "client"),
         requires_review: false,
         review_reasons: []
     }
 
     // A clear, accepted answer closes the question it replied to.
     const settles = confirmed || proposal.status === "excluded"
+
+    const questions = analysis.questions.map(question =>
+        settles && question.id === review.questionId
+            ? { ...question, resolved: true }
+            : question
+    )
+
+    // Anything still uncertain needs an open question, so it can be followed up.
+    const asked = questions.some(question =>
+        !question.resolved && question.requirement_ids.includes(next.id)
+    )
+
+    if (!settles && !asked) {
+        questions.push({
+            id: `q_${crypto.randomUUID()}`,
+            question: `Can you confirm the details of "${next.title}"?`,
+            requirement_ids: [next.id],
+            priority: "high",
+            resolved: false
+        })
+    }
 
     return {
         ...decided,
@@ -150,11 +176,7 @@ function decideProposal(state: Project, id: string, accept: boolean): Project {
             requirements: old
                 ? analysis.requirements.map(item => item.id === old.id ? next : item)
                 : [...analysis.requirements, next],
-            questions: analysis.questions.map(question =>
-                settles && question.id === review.questionId
-                    ? { ...question, resolved: true }
-                    : question
-            )
+            questions
         }
     }
 }
