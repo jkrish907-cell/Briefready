@@ -24,26 +24,28 @@ const filters: FilterStatus[] = [
 ]
 interface AnalysisResultsProps {
     analysis: AnalysisResponse
+    completedIds: string[]
+    onToggleDeliverable: (id: string) => void
+    onRequirementRemove: (id: string) => void
     onRequirementUpdate: (updated: Requirement) => void
     onQuestionUpdate: (updated: ClarificationQuestion) => void
 }
 
 export default function AnalysisResults({
     analysis,
+    completedIds,
+    onToggleDeliverable,
+    onRequirementRemove,
     onRequirementUpdate,
     onQuestionUpdate
 }: AnalysisResultsProps) {
 
     const [activeFilter, setActiveFilter] =
     useState<FilterStatus>("all")
-    const [completedIds, setCompletedIds] =
-    useState<string[]>([])
 
-    const [resolvedIds, setResolvedIds] = useState<string[]>(
-    () => analysis.questions
+    const resolvedIds = analysis.questions
         .filter(question => question.resolved)
         .map(question => question.id)
-)
     const totalRequirements = analysis.requirements.length
 
     const confirmedCount = analysis.requirements.filter(
@@ -81,43 +83,29 @@ export default function AnalysisResults({
     ).length
 }
 
-function toggleDeliverable(id: string) {
-
-    setCompletedIds(previous => {
-
-        if (previous.includes(id)) {
-
-            return previous.filter(
-                itemId => itemId !== id
-            )
-        }
-
-        return [...previous, id]
-    })
-}
-
 function toggleQuestion(id: string) {
 
-    setResolvedIds(previous => {
+    const question = analysis.questions.find(item => item.id === id)
 
-        if (previous.includes(id)) {
-
-            return previous.filter(
-                itemId => itemId !== id
-            )
-        }
-
-        return [...previous, id]
-
-    })
+    if (question) {
+        onQuestionUpdate({ ...question, resolved: !question.resolved })
+    }
 }
+
+// Editing the text must not undo a "Resolved" tick made while editing.
+function saveQuestion(updated: ClarificationQuestion) {
+
+    const current = analysis.questions.find(item => item.id === updated.id)
+
+    if (current) {
+        onQuestionUpdate({ ...current, question: updated.question })
+    }
+}
+
 function saveRequirement(updated: Requirement) {
 
-    if (!updated.is_deliverable) {
-
-        setCompletedIds(previous =>
-            previous.filter(id => id !== updated.id)
-        )
+    if (!updated.is_deliverable && completedIds.includes(updated.id)) {
+        onToggleDeliverable(updated.id)
     }
 
     onRequirementUpdate(updated)
@@ -237,14 +225,14 @@ async function copyBrief() {
     <Deliverables
         requirements={analysis.requirements}
         completedIds={completedIds}
-        onToggle={toggleDeliverable}
+        onToggle={onToggleDeliverable}
     />
 
 <Questions
     questions={analysis.questions}
     resolvedIds={resolvedIds}
     onToggle={toggleQuestion}
-    onUpdate={onQuestionUpdate}
+    onUpdate={saveQuestion}
 />
 
 </div>
@@ -286,6 +274,7 @@ async function copyBrief() {
     key={requirement.id}
     requirement={requirement}
     onUpdate={saveRequirement}
+    onRemove={onRequirementRemove}
 />
 
         ))

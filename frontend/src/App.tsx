@@ -1,109 +1,64 @@
 import Header from "./components/Header"
 import RequestInput from "./components/RequestInput"
 import Footer from "./components/Footer"
-import { useState } from "react"
 import AnalysisResults from "./components/AnalysisResults"
 import ServerStatus from "./components/ServerStatus"
-import type {
-    AnalysisResponse,
-    Requirement,
-    ClarificationQuestion
-} from "./types"
-
+import { useEffect, useReducer, useState } from "react"
 import { analyzeMessage } from "./services/api"
+import { projectReducer } from "./state/projectReducer"
+import { loadActiveProject, saveProject } from "./storage/projectStore"
 
 
 export default function App() {
 
-    const [message, setMessage] = useState<string>("")
+    const [project, dispatch] =
+        useReducer(projectReducer, undefined, loadActiveProject)
+    const { message, analysis } = project
 
-    const [analysis, setAnalysis] =
-        useState<AnalysisResponse | null>(null)
     const [loading, setLoading] = useState(false)
-
     const [error, setError] = useState<string | null>(null)
+    const [saveFailed, setSaveFailed] = useState(false)
 
-    const [analyzedMessage, setAnalyzedMessage] = useState("")
+    const isStale =
+        analysis !== null && message.trim() !== analysis.message.trim()
 
-    const isStale = analysis !== null && message !== analyzedMessage
-    
+    useEffect(() => {
+        setSaveFailed(!saveProject(project))
+    }, [project])
+
     async function handleAnalyze() {
 
-    if (!message.trim() || loading) {
-        return
+        if (!message.trim() || loading) {
+            return
+        }
+
+        if (analysis && !window.confirm("Replace the current brief and your edits?")) {
+            return
+        }
+
+        setLoading(true)
+        setError(null)
+
+        try {
+            const result = await analyzeMessage(message)
+            dispatch({ type: "analysis_received", analysis: result })
+
+        } catch (err) {
+            if (err instanceof Error) {
+                setError(err.message)
+            } else {
+                setError("Something went wrong. Please retry.")
+            }
+
+        } finally {
+            setLoading(false)
+        }
     }
 
-    if (analysis && !window.confirm("Replace the current brief and your edits?")) {
-        return
+    function handleMessageChange(value: string) {
+        dispatch({ type: "message_changed", message: value })
+        setError(null)
     }
-
-    setLoading(true)
-    setError(null)
-
-    try {
-        const result = await analyzeMessage(message)
-        setAnalysis(result)
-        setAnalyzedMessage(message)
-
-    } catch (err) {
-        if (err instanceof Error) {
-            setError(err.message)
-        } else {
-            setError("Something went wrong. Please retry.")
-        }
-
-    } finally {
-        setLoading(false)
-    }
-}
-
-function handleMessageChange(value: string) {
-    setMessage(value)
-    setError(null)
-}
-
-function handleRequirementUpdate(updated: Requirement) {
-
-    setAnalysis(previous => {
-
-        if (!previous) {
-            return null
-        }
-
-        return {
-            ...previous,
-
-            requirements: previous.requirements.map(req =>
-
-                req.id === updated.id
-                    ? updated
-                    : req
-
-            )
-        }
-    })
-}
-
-function handleQuestionUpdate(
-    updated: ClarificationQuestion
-) {
-    setAnalysis(previous => {
-
-        if (!previous) {
-            return null
-        }
-
-        return {
-            ...previous,
-
-            questions: previous.questions.map(question =>
-                question.id === updated.id
-                    ? updated
-                    : question
-            )
-        }
-    })
-}
 
     return (
         <div className="flex min-h-screen flex-col bg-slate-50">
@@ -133,6 +88,17 @@ function handleQuestionUpdate(
 
                 </div>
                 <ServerStatus />
+
+                {saveFailed && (
+                    <p
+                        role="alert"
+                        className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    >
+                        Your browser is not saving this project. Copy your
+                        brief before closing the page.
+                    </p>
+                )}
+
                 <RequestInput
     message={message}
     onMessageChange={handleMessageChange}
@@ -204,8 +170,15 @@ function handleQuestionUpdate(
 <AnalysisResults
     key={analysis.analysis_id}
     analysis={analysis}
-    onRequirementUpdate={handleRequirementUpdate}
-    onQuestionUpdate={handleQuestionUpdate}
+    completedIds={project.completedIds}
+    onToggleDeliverable={id =>
+        dispatch({ type: "deliverable_toggled", id })}
+    onRequirementUpdate={requirement =>
+        dispatch({ type: "requirement_updated", requirement })}
+    onRequirementRemove={id =>
+        dispatch({ type: "requirement_removed", id })}
+    onQuestionUpdate={question =>
+        dispatch({ type: "question_updated", question })}
 />
 )}
 

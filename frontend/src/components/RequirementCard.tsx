@@ -9,6 +9,7 @@ import type {
 interface RequirementCardProps {
     requirement: Requirement
     onUpdate: (updated: Requirement) => void
+    onRemove: (id: string) => void
 }
 
 const statusStyles: Record<RequirementStatus, string> = {
@@ -26,7 +27,8 @@ const statusStyles: Record<RequirementStatus, string> = {
 
 export default function RequirementCard({
     requirement,
-    onUpdate
+    onUpdate,
+    onRemove
 }: RequirementCardProps) {
 
     const [isEditing, setIsEditing] = useState(false)
@@ -249,6 +251,17 @@ if (isEditing) {
     className="mt-3 text-sm font-semibold text-teal-700 hover:text-teal-900"
 >
     Edit requirement
+</button>
+<button
+    type="button"
+    onClick={() => {
+        if (window.confirm(`Remove "${requirement.title}" from the brief?`)) {
+            onRemove(requirement.id)
+        }
+    }}
+    className="ml-5 mt-3 text-sm font-semibold text-slate-500 hover:text-red-600"
+>
+    Remove
 </button>
 {requirement.source === "manual_edit" && (
 
