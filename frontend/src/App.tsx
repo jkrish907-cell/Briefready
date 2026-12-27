@@ -3,6 +3,7 @@ import RequestInput from "./components/RequestInput"
 import Footer from "./components/Footer"
 import { useState } from "react"
 import AnalysisResults from "./components/AnalysisResults"
+import ServerStatus from "./components/ServerStatus"
 import type {
     AnalysisResponse,
     Requirement,
@@ -131,7 +132,7 @@ function handleQuestionUpdate(
                     </p>
 
                 </div>
-
+                <ServerStatus />
                 <RequestInput
     message={message}
     onMessageChange={handleMessageChange}

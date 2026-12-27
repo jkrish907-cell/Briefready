@@ -47,3 +47,14 @@ export async function analyzeMessage(
 
     return data
 }
+
+export async function checkServer(): Promise<boolean> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/health`, {
+            signal: AbortSignal.timeout(10000)
+        })
+        return response.ok
+    } catch {
+        return false
+    }
+}
