@@ -14,7 +14,6 @@ import { analyzeMessage } from "./services/api"
 
 export default function App() {
 
-    
     const [message, setMessage] = useState<string>("")
 
     const [analysis, setAnalysis] =
@@ -22,6 +21,10 @@ export default function App() {
     const [loading, setLoading] = useState(false)
 
     const [error, setError] = useState<string | null>(null)
+
+    const [analyzedMessage, setAnalyzedMessage] = useState("")
+
+    const isStale = analysis !== null && message !== analyzedMessage
     
     async function handleAnalyze() {
 
@@ -29,37 +32,32 @@ export default function App() {
         return
     }
 
+    if (analysis && !window.confirm("Replace the current brief and your edits?")) {
+        return
+    }
+
     setLoading(true)
     setError(null)
-    setAnalysis(null)
 
     try {
-
         const result = await analyzeMessage(message)
-
         setAnalysis(result)
+        setAnalyzedMessage(message)
 
     } catch (err) {
-
         if (err instanceof Error) {
-
             setError(err.message)
-
         } else {
-
             setError("Something went wrong. Please retry.")
         }
 
     } finally {
-
         setLoading(false)
     }
 }
 
 function handleMessageChange(value: string) {
-
     setMessage(value)
-    setAnalysis(null)
     setError(null)
 }
 
@@ -188,6 +186,18 @@ function handleQuestionUpdate(
     </div>
 
 )}
+
+{isStale && (
+    <p
+        role="status"
+        className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+    >
+        The message has changed since this brief was created.
+        The brief and its quotations still refer to the earlier message.
+    </p>
+)}
+
+
 {analysis && (
 
 <AnalysisResults
