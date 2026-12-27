@@ -5,6 +5,7 @@ import AnalysisResults from "./components/AnalysisResults"
 import ServerStatus from "./components/ServerStatus"
 import ProjectBar from "./components/ProjectBar"
 import VersionPanel from "./components/VersionPanel"
+import ClientUpdate from "./components/ClientUpdate"
 import { useEffect, useReducer, useState } from "react"
 import { analyzeMessage } from "./services/api"
 import {
@@ -218,12 +219,30 @@ export default function App() {
 
 {(analysis || project.versions.length > 0) && (
     <VersionPanel
-        key={project.id}
+        key={`versions-${project.id}`}
         analysis={analysis}
         versions={project.versions}
         onSave={name => dispatch({ type: "version_saved", name })}
         onAgree={id => dispatch({ type: "version_agreed", id })}
         onRestore={id => dispatch({ type: "version_restored", id })}
+    />
+)}
+
+{analysis && (
+    <ClientUpdate
+        key={`updates-${project.id}`}
+        analysis={analysis}
+        agreed={project.versions.find(version => version.agreed)}
+        review={project.review ?? null}
+        onReceived={review => dispatch({
+            type: "review_received",
+            projectId: project.id,
+            analysisId: analysis.analysis_id,
+            review
+        })}
+        onDecide={(id, accept) =>
+            dispatch({ type: "proposal_decided", id, accept })}
+        onClear={() => dispatch({ type: "review_cleared" })}
     />
 )}
 

@@ -10,6 +10,7 @@ interface RequirementCardProps {
     requirement: Requirement
     onUpdate: (updated: Requirement) => void
     onRemove: (id: string) => void
+    originalMessageId: string
 }
 
 const statusStyles: Record<RequirementStatus, string> = {
@@ -28,7 +29,8 @@ const statusStyles: Record<RequirementStatus, string> = {
 export default function RequirementCard({
     requirement,
     onUpdate,
-    onRemove
+    onRemove,
+    originalMessageId
 }: RequirementCardProps) {
 
     const [isEditing, setIsEditing] = useState(false)
@@ -263,6 +265,11 @@ if (isEditing) {
 >
     Remove
 </button>
+{requirement.source === "client_update" && (
+    <p className="mt-2 text-xs font-medium text-blue-700">
+        Updated from a client message that you accepted
+    </p>
+)}
 {requirement.source === "manual_edit" && (
 
     <p className="mt-2 text-xs font-medium text-blue-700">
@@ -300,7 +307,7 @@ if (isEditing) {
                 <div className="mt-5 rounded-xl bg-slate-50 p-4">
 
                     <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Original evidence
+                        Evidence
                     </p>
 
                     {requirement.evidence.map((evidence, index) => (
@@ -310,6 +317,12 @@ if (isEditing) {
                             <blockquote className="whitespace-pre-wrap break-words border-l-2 border-teal-600 pl-3 text-sm italic text-slate-700">
                                 “{evidence.quote}”
                             </blockquote>
+
+                            <p className="mt-2 text-xs text-slate-500">
+                                {evidence.message_id === originalMessageId
+                                    ? "From the original request"
+                                    : "From a later client message"}
+                            </p>
 
                             {evidence.verified && (
 

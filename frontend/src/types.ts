@@ -20,6 +20,7 @@ export type RequirementSource =
     | "ai_extracted"
     | "manual_add"
     | "manual_edit"
+    | "client_update"
 
 export type Priority =
     | "high"
@@ -72,5 +73,36 @@ export interface AnalysisResponse {
     message: string
     requirements: Requirement[]
     questions: ClarificationQuestion[]
+    warnings: string[]
+}
+
+export type ProposalKind =
+    | "addition"
+    | "modification"
+    | "conflict"
+    | "already_included"
+
+export interface Proposal {
+    id: string
+    kind: ProposalKind
+    requirement_id: string | null
+    title: string
+    description: string
+    status: RequirementStatus
+    evidence: Evidence
+    review_note: string | null
+}
+
+export interface ProposeRequest {
+    mode: "reply" | "scope"
+    message: string
+    question: string
+    requirements: Pick<Requirement, "id" | "title" | "description" | "status">[]
+}
+
+export interface ProposeResponse {
+    message_id: string
+    message: string
+    proposals: Proposal[]
     warnings: string[]
 }

@@ -275,6 +275,7 @@ async function copyBrief() {
     requirement={requirement}
     onUpdate={saveRequirement}
     onRemove={onRequirementRemove}
+    originalMessageId={analysis.message_id}
 />
 
         ))

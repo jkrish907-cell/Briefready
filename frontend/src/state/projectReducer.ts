@@ -1,6 +1,7 @@
 import type {
     AnalysisResponse,
     ClarificationQuestion,
+    ProposeResponse,
     Requirement
 } from "../types"
 
@@ -12,6 +13,24 @@ export interface Version {
     analysis: AnalysisResponse
 }
 
+// A later client message, kept so its quotations can be traced.
+export interface FollowUp {
+    id: string
+    mode: "reply" | "scope"
+    text: string
+    receivedAt: string
+}
+
+// Suggestions waiting for the user's decision.
+export interface Review {
+    mode: "reply" | "scope"
+    questionId: string | null
+    response: ProposeResponse
+    // The requirements as they were when the suggestions were requested.
+    base: Requirement[]
+    decisions: Record<string, "accepted" | "rejected">
+}
+
 export interface Project {
     schemaVersion: 1
     id: string
@@ -21,6 +40,8 @@ export interface Project {
     analysis: AnalysisResponse | null
     completedIds: string[]
     versions: Version[]
+    followUps?: FollowUp[]
+    review?: Review | null
 }
 
 export type ProjectAction =
@@ -35,6 +56,14 @@ export type ProjectAction =
     | { type: "version_agreed"; id: string }
     | { type: "version_restored"; id: string }
     | { type: "project_opened"; project: Project }
+    | {
+        type: "review_received"
+        projectId: string
+        analysisId: string
+        review: Review
+    }
+    | { type: "proposal_decided"; id: string; accept: boolean }
+    | { type: "review_cleared" }
 
 export const DEFAULT_NAME = "Untitled project"
 
@@ -61,6 +90,75 @@ export function createProject(): Project {
     }
 }
 
+// True if the requirement was edited or removed after the suggestion was made.
+export function isOutdated(
+    review: Review,
+    requirements: Requirement[],
+    requirementId: string | null
+): boolean {
+    if (!requirementId) return false
+    const before = review.base.find(item => item.id === requirementId)
+    const current = requirements.find(item => item.id === requirementId)
+    return !current || JSON.stringify(before) !== JSON.stringify(current)
+}
+
+function decideProposal(state: Project, id: string, accept: boolean): Project {
+    const { review, analysis } = state
+    if (!review || !analysis || review.decisions[id]) return state
+
+    const proposal = review.response.proposals.find(item => item.id === id)
+    if (!proposal) return state
+
+    const decided: Project = {
+        ...state,
+        updatedAt: new Date().toISOString(),
+        review: {
+            ...review,
+            decisions: { ...review.decisions, [id]: accept ? "accepted" : "rejected" }
+        }
+    }
+
+    if (!accept) return decided
+    if (proposal.kind === "already_included") return state
+    if (isOutdated(review, analysis.requirements, proposal.requirement_id)) return state
+
+    const old = analysis.requirements.find(item => item.id === proposal.requirement_id)
+    const confirmed = proposal.status === "confirmed"
+
+    const next: Requirement = {
+        id: old?.id ?? `req_${crypto.randomUUID()}`,
+        title: proposal.title,
+        description: proposal.description,
+        status: proposal.status,
+        source: "client_update",
+        // Earlier quotations stay. The new one is added beside them.
+        evidence: [...(old?.evidence ?? []), proposal.evidence],
+        owner: old?.owner ?? { role: "unassigned", assignment: "suggested" },
+        is_deliverable: confirmed && old?.owner.role !== "client",
+        requires_review: false,
+        review_reasons: []
+    }
+
+    // A clear, accepted answer closes the question it replied to.
+    const settles = confirmed || proposal.status === "excluded"
+
+    return {
+        ...decided,
+        completedIds: state.completedIds.filter(item => item !== next.id),
+        analysis: {
+            ...analysis,
+            requirements: old
+                ? analysis.requirements.map(item => item.id === old.id ? next : item)
+                : [...analysis.requirements, next],
+            questions: analysis.questions.map(question =>
+                settles && question.id === review.questionId
+                    ? { ...question, resolved: true }
+                    : question
+            )
+        }
+    }
+}
+
 export function projectReducer(
     state: Project,
     action: ProjectAction
@@ -71,6 +169,35 @@ export function projectReducer(
 
         case "project_opened":
             return action.project
+
+        case "review_received":
+            // Ignore a late answer if the user has moved on.
+            if (
+                state.id !== action.projectId ||
+                state.analysis?.analysis_id !== action.analysisId
+            ) {
+                return state
+            }
+            return {
+                ...state,
+                updatedAt: now,
+                review: action.review,
+                followUps: [
+                    ...(state.followUps ?? []),
+                    {
+                        id: action.review.response.message_id,
+                        mode: action.review.mode,
+                        text: action.review.response.message,
+                        receivedAt: now
+                    }
+                ]
+            }
+
+        case "proposal_decided":
+            return decideProposal(state, action.id, action.accept)
+
+        case "review_cleared":
+            return { ...state, review: null, updatedAt: now }
 
         case "project_renamed":
             return { ...state, name: action.name, updatedAt: now }
@@ -83,6 +210,7 @@ export function projectReducer(
                 ...state,
                 analysis: action.analysis,
                 completedIds: [],
+                review: null,
                 updatedAt: now
             }
 
@@ -166,7 +294,8 @@ export function projectReducer(
                 updatedAt: now,
                 message: found.analysis.message,
                 analysis: found.analysis,
-                completedIds: []
+                completedIds: [],
+                review: null
             }
         }
 

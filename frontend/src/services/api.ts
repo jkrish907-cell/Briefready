@@ -1,6 +1,8 @@
 import type {
     AnalyzeRequest,
-    AnalysisResponse
+    AnalysisResponse,
+    ProposeRequest,
+    ProposeResponse
 } from "../types"
 
 const API_BASE_URL = (
@@ -57,4 +59,25 @@ export async function checkServer(): Promise<boolean> {
     } catch {
         return false
     }
+}
+export async function requestProposals(
+    payload: ProposeRequest
+): Promise<ProposeResponse> {
+    const response = await fetch(`${API_BASE_URL}/api/propose`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(120000)
+    })
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => null)
+        throw new Error(
+            typeof errorData?.detail === "string"
+                ? errorData.detail
+                : `Request failed with status ${response.status}`
+        )
+    }
+
+    return await response.json()
 }

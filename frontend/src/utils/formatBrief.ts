@@ -77,7 +77,9 @@ export function formatBrief(
 
                 if (evidence.verified) {
                     lines.push(
-                        `   Original quote: "${evidence.quote}"`
+                        evidence.message_id === analysis.message_id
+                            ? `   Original quote: "${evidence.quote}"`
+                            : `   Later client quote: "${evidence.quote}"`
                     )
                 }
             })
