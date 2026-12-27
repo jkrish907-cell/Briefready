@@ -18,15 +18,16 @@ from app.services.evidence_check import verify_quotes
 ADAPTION_URL = "https://api.prod.adaptionlabs.ai/api/v1/responses"
 
 
-def request_ai(message: str) -> AIResponse:
+def call_model(instructions: str, user_input: str) -> str:
+    """Send one request to the AI provider and return its text."""
     if not ADAPTION_API_KEY:
         raise HTTPException(503, "AI service configuration error.")
 
     headers = {"Authorization": f"Bearer {ADAPTION_API_KEY}"}
     payload = {
         "model": MODEL_NAME,
-        "instructions": SYSTEM_PROMPT,
-        "input": message,
+        "instructions": instructions,
+        "input": user_input,
         "store": False,
         "max_output_tokens": AI_MAX_OUTPUT_TOKENS,
     }
@@ -68,6 +69,11 @@ def request_ai(message: str) -> AIResponse:
         )
     if not isinstance(output_text, str) or not output_text.strip():
         raise HTTPException(502, "AI returned an empty response.")
+    return output_text
+
+
+def request_ai(message: str) -> AIResponse:
+    output_text = call_model(SYSTEM_PROMPT, message)
     try:
         return AIResponse.model_validate_json(output_text)
     except ValidationError as exc:

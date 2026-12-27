@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes.analysis import router as analysis_router
+from app.routes.proposals import router as proposals_router
 
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -16,6 +17,7 @@ app = FastAPI(
 )
 
 app.include_router(analysis_router)
+app.include_router(proposals_router)
 
 
 app.add_middleware(
