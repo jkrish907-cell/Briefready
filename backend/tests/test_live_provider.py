@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.routes import analysis
+from app.schemas.enums import RequirementStatus
 from app.services import ai_service
 
 MESSAGE = "Build a portfolio website."
@@ -95,3 +96,10 @@ def test_invalid(run, body):
 def test_missing_key(run, monkeypatch):
     monkeypatch.setattr(ai_service, "ADAPTION_API_KEY", "")
     assert run().status_code == 503
+
+
+@pytest.mark.parametrize("status, priority", [
+    ("conflict", "high"), ("missing", "high"), ("unclear", "medium"), ("confirmed", "low"),
+])
+def test_question_priority_follows_status(status, priority):
+    assert ai_service.question_priority(RequirementStatus(status)) == priority

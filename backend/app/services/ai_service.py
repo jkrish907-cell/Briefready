@@ -80,6 +80,15 @@ def request_ai(message: str) -> AIResponse:
         raise HTTPException(502, "AI returned an invalid brief. Please retry.") from exc
 
 
+def question_priority(status: RequirementStatus) -> str:
+    """Contradictions and missing decisions block work; vague wording matters less."""
+    if status in {RequirementStatus.CONFLICT, RequirementStatus.MISSING}:
+        return "high"
+    if status == RequirementStatus.UNCLEAR:
+        return "medium"
+    return "low"
+
+
 def build_analysis(message: str, result: AIResponse) -> AnalysisResponse:
     message_id = f"msg_{uuid4().hex}"
     requirements, questions, warnings = [], [], []
@@ -110,7 +119,8 @@ def build_analysis(message: str, result: AIResponse) -> AnalysisResponse:
         requirements.append(requirement)
         if question:
             questions.append(ClarificationQuestion(
-                question=question, requirement_ids=[requirement.id], priority="high"
+                question=question, requirement_ids=[requirement.id],
+                priority=question_priority(status),
             ))
     return AnalysisResponse(
         message_id=message_id, message=message, requirements=requirements,

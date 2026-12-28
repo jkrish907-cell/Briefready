@@ -65,6 +65,10 @@ export function formatBrief(
 
             lines.push(`   ${req.description}`)
 
+            if (["unclear", "missing", "conflict"].includes(req.status)) {
+                lines.push("   To be confirmed with the client")
+            }
+
             lines.push(
                 `   Owner: ${req.owner.role} (${req.owner.assignment})`
             )
