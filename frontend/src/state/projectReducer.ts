@@ -125,6 +125,10 @@ function decideProposal(state: Project, id: string, accept: boolean): Project {
     const old = analysis.requirements.find(item => item.id === proposal.requirement_id)
     const confirmed = proposal.status === "confirmed"
 
+    // For a missing or excluded item, "client" meant who had decided it,
+    // not who does the work once it is wanted.
+    const reassign = !old || old.status === "missing" || old.status === "excluded"
+
     const next: Requirement = {
         id: old?.id ?? `req_${crypto.randomUUID()}`,
         title: proposal.title,
@@ -133,13 +137,10 @@ function decideProposal(state: Project, id: string, accept: boolean): Project {
         source: "client_update",
         // Earlier quotations stay. The new one is added beside them.
         evidence: [...(old?.evidence ?? []), proposal.evidence],
-        owner: !old || old.status === "missing"
-            // For a missing decision, "client" meant who had to decide it,
-            // not who does the work once it is decided.
+        owner: reassign
             ? { role: "unassigned", assignment: "suggested" }
             : old.owner,
-        is_deliverable: confirmed &&
-            (old?.status === "missing" || old?.owner.role !== "client"),
+        is_deliverable: confirmed && (reassign || old.owner.role !== "client"),
         requires_review: false,
         review_reasons: []
     }
