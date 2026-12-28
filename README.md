@@ -2,9 +2,17 @@
 
 **[Open BriefReady](https://briefready-beryl.vercel.app/)** · [API docs](https://briefready-iygc.onrender.com/docs) · [Service health](https://briefready-iygc.onrender.com/health)
 
-BriefReady helps freelancers turn a client message into an editable project brief before quoting a price or agreeing to a deadline. It separates confirmed work from vague wording, missing decisions, conflicts and exclusions. You can check the original wording, track deliverables and copy the questions that still need answers.
+BriefReady helps freelancers turn a client message into an editable project brief, then keep that brief up to date as the client replies or changes their mind. It separates confirmed work from vague wording, missing decisions, conflicts and exclusions, and shows the client's own words beside each item.
 
-Built by **Krish Jain** for **Team SCOPELENS** · CodeWarriors India 2026 · Round 2
+Built by **Krish Jain** for **Team SCOPELENS** · CodeWarriors India 2026 · Final Round
+
+## What Round 3 added
+
+1. **Client clarification workflow.** Attach a client's reply to an open question, get suggested changes to the linked requirements, and accept or reject each one. The original request and its quotations are kept.
+2. **Saved projects and versions.** Named projects are saved in the browser and survive a refresh. Save versions of a brief and compare any two to see added, removed and modified requirements.
+3. **Scope comparison.** Mark a version as agreed with the client, paste a later message, and see additions, modifications and conflicts, including requests for something previously excluded, each with a quotation.
+
+Also added: the brief is no longer cleared when you edit the message, requirements can be removed, and the page says when the server is waking up.
 
 ## Try it without signing in
 
@@ -23,12 +31,45 @@ The booking form is confirmed, but what happens after a customer submits it? Tha
 | “I’ll send the photos” | Confirmed client responsibility | Track the photos as a client contribution. |
 | “ASAP” | Unclear | Ask for a specific launch date. |
 
-Live AI results can vary. To try the review workflow, edit a requirement title and save it, tick a deliverable, then mark one question as resolved.
+Live AI results can vary. To try the review workflow, edit a requirement, tick a deliverable, then mark one question as resolved.
 
-- **Copy brief** includes the original request, all categories, saved edits, verified quotes, checklist progress and question states. The active filter only changes what you see on screen.
+### Try the follow-up features
+
+1. Analyse this message:
+
+   > Build a café website with a menu page. Online payments are not needed. I will send the photos next week.
+
+2. Under **Versions**, select **Save version**, then **Mark agreed**.
+3. Under **Client updates**, choose **Check a new message for scope changes** and paste:
+
+   > Actually, please add Razorpay payments for online orders. Also include a photo gallery.
+
+4. Payments should be flagged as a **Conflict** and the gallery as an **Addition**. Accept or reject each one.
+5. Compare **Version 1** with **Current draft**.
+
+To try a reply, analyse a vaguer request such as "I need a website for my gym with a booking form. Make it soon.", pick one of the questions under **Reply to a question** and answer it.
+
+- **Copy brief** includes the original request, all categories, saved edits, verified quotes (later messages are labelled), checklist progress and question states.
 - **Copy pending questions** prepares a message for the client and leaves out resolved questions.
 
-**Copy your work before changing the request, running another analysis or refreshing the page.** The current draft lives in browser memory.
+## How suggestions are checked
+
+- The AI sees short names such as `R1`, never internal IDs. A reference it invents is dropped.
+- Each suggestion is validated on its own. A malformed one is left out with a warning and the others are kept.
+- A suggestion is shown only if its quotation appears exactly once in the new message.
+- Code, not the AI, labels a conflict: reversing an exclusion, or removing something confirmed.
+- Nothing changes until you accept it. A suggestion can't be applied if you changed that requirement after requesting it.
+
+## Privacy and limitations
+
+- Projects are stored only in this browser's `localStorage`, unencrypted. There are no accounts and no sync. Clearing site data deletes them, and anyone using the same browser profile can read them.
+- Messages you analyse are sent to the backend and to Adaption, the AI provider. Don't paste confidential client information.
+- A verified quotation proves the wording is in the message, not that the interpretation is right. The warning for negative words such as "not" is a simple check and can miss cases.
+- Version comparison matches requirements by ID, then by title. After running a new analysis, a reworded title shows as one removed and one added.
+- "Agreed" is a mark you set yourself. The app does not contact the client.
+- Using two tabs on the same project can overwrite changes.
+- There is no request rate limit.
+- The free backend sleeps when idle, so the first request can take about a minute.
 
 ## How quotation checks work
 
@@ -62,7 +103,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [localhost:5173](http://localhost:5173) and select **Try an example**. In mock mode, unsupported messages return a warning and an empty brief.
+Open [localhost:5173](http://localhost:5173) and select **Try an example**. In mock mode, unsupported messages return a warning and an empty brief, and client-update suggestions are a fixed sample labelled as demo output.
 
 ### 3. Enable live analysis (optional)
 
@@ -74,7 +115,7 @@ ADAPTION_API_KEY=replace_with_your_key
 MODEL_NAME=gemma-4-26b-a4b-it
 ```
 
-Use a model available to your Adaption account. Keep the key on the backend and out of Git. Live analysis sends the submitted message to Adaption and may use account credits. Use fictional examples when testing.
+Use a model available to your Adaption account. Keep the key on the backend and out of Git. Live analysis sends the submitted message, and for client updates the related requirements, to Adaption and may use account credits. Use fictional examples when testing.
 
 | Setting | Where to set it | Local default |
 | --- | --- | --- |
@@ -89,9 +130,11 @@ If the frontend runs on a different port, update `FRONTEND_ORIGIN` to match the 
 
 | Layer | Implementation |
 | --- | --- |
-| [Frontend](frontend/src) | React, TypeScript, Vite and Tailwind CSS. React state holds edits, filters and checklist progress. |
+| [Frontend](frontend/src) | React, TypeScript, Vite and Tailwind CSS. A reducer holds the open project, which is saved to `localStorage`. |
 | [API](backend/app/routes/analysis.py) | FastAPI validates the request and selects the mock or live service. |
 | [Live analysis](backend/app/services/ai_service.py) | HTTPX calls Adaption. Pydantic validates the structured response before the service builds the brief. |
+| [Client updates](backend/app/services/proposal_service.py) | Validates each AI suggestion, verifies its quote and labels it. |
+| [Project state](frontend/src/state/projectReducer.ts) | Applies accepted suggestions, versions and edits. |
 | [Evidence](backend/app/services/evidence_check.py) | Python checks exact matches and records their start and end positions. |
 | [Export](frontend/src/utils) | TypeScript formats the brief and pending questions as plain text for the clipboard. |
 
@@ -105,7 +148,9 @@ Send `POST /api/analyze` with a JSON body containing a nonblank message of up to
 }
 ```
 
-The response includes the original message, message and analysis IDs, requirements, linked questions and warnings. See the [interactive API reference](https://briefready-iygc.onrender.com/docs) for the full schema.
+Send `POST /api/propose` for client updates, with `mode` (`reply` or `scope`), `message`, `question` and `requirements` (each with `id`, `title`, `description`, `status`). It returns suggestions and warnings and stores nothing.
+
+The analysis response includes the original message, message and analysis IDs, requirements, linked questions and warnings. See the [interactive API reference](https://briefready-iygc.onrender.com/docs) for the full schema.
 
 ## Test and build
 
@@ -118,7 +163,7 @@ Set-Location ../frontend
 npm.cmd run build
 ```
 
-The [backend tests](backend/tests) cover schema validation, quote matching, API responses and simulated provider failures. The frontend build runs TypeScript checks and produces `frontend/dist`. To check the browser workflow, use the café example and paste both exports into a text editor.
+The [backend tests](backend/tests) cover schema validation, quote matching, client-update suggestions, API responses and simulated provider failures. They use a simulated AI, not the live model. The frontend build runs TypeScript checks and produces `frontend/dist`. To check the browser workflow, use the café example and paste both exports into a text editor.
 
 ## Deployment
 
