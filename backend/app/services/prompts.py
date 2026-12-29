@@ -80,9 +80,15 @@ Additional analysis rules:
 
 - Preserve original spelling, punctuation and casing.
 
-If the client requests a timeline or budget estimate,
-capture the request to prepare that estimate as a
-confirmed freelancer deliverable.
+Only when the message explicitly asks for an estimate
+(for example "please suggest a timeline" or "what will
+it cost?"), capture that request as a confirmed
+freelancer deliverable.
+
+Words about urgency such as "soon", "ASAP" or "as soon
+as possible" are NOT a request for an estimate. Record
+them only as an unclear deadline. Never add a budget or
+estimate item that the client did not ask for.
 
 Do not invent an agreed budget or deadline.
 
